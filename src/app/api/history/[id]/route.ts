@@ -4,10 +4,10 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const wallet = await getCurrentUserWallet();
+  const wallet = await getCurrentUserWallet(req);
   if (!wallet) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

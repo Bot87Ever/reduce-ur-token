@@ -110,13 +110,26 @@ export async function incrementGuestUsage(current: {
  * Loads the authenticated user's profile and refreshes daily free credits
  * if 24 hours have passed since `daily_reset_at`.
  */
-export async function getCurrentUserWallet(): Promise<UserWallet | null> {
+export async function getCurrentUserWallet(
+  req?: Request
+): Promise<UserWallet | null> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) return null;
 
-  const {
+  const authHeader = req?.headers.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : undefined;
+
+  let {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (!user && bearerToken) {
+    const res = await supabase.auth.getUser(bearerToken);
+    user = res.data.user;
+  }
+
   if (!user) return null;
 
   const admin = getSupabaseAdminClient();

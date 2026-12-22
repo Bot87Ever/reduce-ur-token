@@ -11,7 +11,10 @@ export function getAdminEmailList(): string[] {
     .filter(Boolean);
 }
 
-export async function isCurrentUserAdmin(secretHeader?: string | null): Promise<{
+export async function isCurrentUserAdmin(
+  secretHeader?: string | null,
+  req?: Request
+): Promise<{
   isAdmin: boolean;
   email: string | null;
 }> {
@@ -32,9 +35,19 @@ export async function isCurrentUserAdmin(secretHeader?: string | null): Promise<
     return { isAdmin: false, email: null };
   }
 
-  const {
+  const authHeader = req?.headers.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : undefined;
+
+  let {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (!user && bearerToken) {
+    const res = await supabase.auth.getUser(bearerToken);
+    user = res.data.user;
+  }
 
   const email = user?.email?.toLowerCase() ?? null;
   const allowed = getAdminEmailList();

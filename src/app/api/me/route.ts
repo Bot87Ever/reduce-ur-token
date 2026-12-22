@@ -7,7 +7,7 @@ import {
   isSupabasePublicConfigured,
 } from "@/lib/supabase/server";
 
-export async function GET() {
+export async function GET(req: Request) {
   const supabaseConfigured = isSupabasePublicConfigured();
   const razorpayConfigured = Boolean(
     process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
@@ -16,9 +16,9 @@ export async function GET() {
     process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY
   );
 
-  const wallet = await getCurrentUserWallet();
+  const wallet = await getCurrentUserWallet(req);
   const guest = !wallet ? await getGuestUsage() : null;
-  const { isAdmin } = await isCurrentUserAdmin();
+  const { isAdmin } = await isCurrentUserAdmin(null, req);
 
   let history: unknown[] = [];
   let orders: unknown[] = [];
@@ -61,7 +61,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const wallet = await getCurrentUserWallet();
+  const wallet = await getCurrentUserWallet(req);
   if (!wallet) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }

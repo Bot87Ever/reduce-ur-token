@@ -4,7 +4,8 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(req: Request) {
   const { isAdmin } = await isCurrentUserAdmin(
-    req.headers.get("x-admin-secret")
+    req.headers.get("x-admin-secret"),
+    req
   );
   if (!isAdmin) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });

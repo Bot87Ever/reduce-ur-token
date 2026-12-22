@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     if (!eventName) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
-    const wallet = await getCurrentUserWallet();
+    const wallet = await getCurrentUserWallet(req);
     await logAnalyticsEvent({
       userId: wallet?.userId ?? null,
       eventName: eventName.slice(0, 64),

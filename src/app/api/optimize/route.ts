@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     const usesOwnKey = Boolean(byokGeminiKey);
     const creditCost = isFreeFormatOnly || usesOwnKey ? 0 : 1;
 
-    const wallet = await getCurrentUserWallet();
+    const wallet = await getCurrentUserWallet(req);
     const guest = !wallet ? await getGuestUsage() : null;
     const authConfigured = isSupabasePublicConfigured();
 

@@ -6,7 +6,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
   try {
-    const wallet = await getCurrentUserWallet();
+    const wallet = await getCurrentUserWallet(req);
     if (!wallet) {
       return NextResponse.json(
         { code: "REQUIRE_SIGNIN", error: "Please sign in first to buy credits." },

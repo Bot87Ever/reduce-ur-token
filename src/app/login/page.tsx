@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useWallet } from "@/components/WalletProvider";
 import { captureEvent } from "@/lib/analytics";
+import { setStoredAccessToken } from "@/lib/authClient";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -53,10 +54,6 @@ export default function LoginPage() {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Supabase keys are not configured yet in .env.local / Vercel.");
-      return;
-    }
     setLoading(true);
     setError(null);
     setMessage(null);
@@ -64,19 +61,27 @@ export default function LoginPage() {
 
     try {
       if (mode === "signup") {
-        const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim() || email.split("@")[0] },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            fullName: fullName.trim() || email.split("@")[0],
+            redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
               nextPath
             )}`,
-          },
+          }),
         });
-        if (signUpErr) {
-          setError(signUpErr.message);
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Sign up failed.");
         } else if (data.session) {
+          setStoredAccessToken(data.session.access_token);
+          if (supabase) {
+            await supabase.auth.setSession(data.session).catch(() => null);
+          }
           captureEvent("user_signed_up", { method: "email" });
           await refresh();
           router.refresh();
@@ -87,19 +92,31 @@ export default function LoginPage() {
           );
         }
       } else {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
         });
-        if (signInErr) {
-          setError(signInErr.message);
+        const data = await res.json();
+        if (!res.ok || !data.session) {
+          setError(data.error || "Invalid email or password.");
         } else {
+          setStoredAccessToken(data.session.access_token);
+          if (supabase) {
+            await supabase.auth.setSession(data.session).catch(() => null);
+          }
           captureEvent("user_signed_in", { method: "email" });
           await refresh();
           router.refresh();
           window.location.assign(nextPath);
         }
       }
+    } catch {
+      setError("Network error while signing in. Please try again.");
     } finally {
       setLoading(false);
     }

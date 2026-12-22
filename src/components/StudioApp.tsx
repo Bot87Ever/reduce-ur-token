@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { captureEvent } from "@/lib/analytics";
+import { authFetch } from "@/lib/authClient";
 import type { ReductionMode } from "@/lib/reducer";
 import { countTokens, type TargetModel } from "@/lib/tokenizer";
 import { DiffViewer } from "./DiffViewer";
@@ -138,7 +139,7 @@ export function StudioApp() {
     captureEvent("reduce_clicked", { mode, target });
 
     try {
-      const res = await fetch("/api/optimize", {
+      const res = await authFetch("/api/optimize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -183,7 +184,7 @@ export function StudioApp() {
     captureEvent("generate_clicked", { target, style: makerStyle });
 
     try {
-      const res = await fetch("/api/generate", {
+      const res = await authFetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

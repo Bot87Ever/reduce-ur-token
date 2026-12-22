@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { authFetch } from "@/lib/authClient";
 
 interface AdminStatsResponse {
   configured: boolean;
@@ -82,7 +83,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
 
   const fetchStats = useCallback(async () => {
-    const res = await fetch("/api/admin/stats", { cache: "no-store" });
+    const res = await authFetch("/api/admin/stats", { cache: "no-store" });
     if (res.status === 403) {
       return { locked: true as const, data: null };
     }

@@ -4,6 +4,7 @@ import { Check, Loader2, ShieldCheck, Sparkles, X, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { captureEvent } from "@/lib/analytics";
+import { authFetch } from "@/lib/authClient";
 import { PRICING_LIST, type PlanId } from "@/lib/plans";
 
 declare global {
@@ -52,13 +53,17 @@ export function UpgradeModal({
 
     if (!isSignedIn) {
       onClose();
-      router.push(`/login?next=/pricing`);
+      const targetPath =
+        typeof window !== "undefined"
+          ? `${window.location.pathname}?upgrade=1`
+          : "/pricing?upgrade=1";
+      router.push(`/login?next=${encodeURIComponent(targetPath)}`);
       return;
     }
 
     setLoadingPlan(planId);
     try {
-      const res = await fetch("/api/razorpay/create-order", {
+      const res = await authFetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId }),
@@ -96,7 +101,7 @@ export function UpgradeModal({
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const verifyRes = await fetch("/api/razorpay/verify", {
+          const verifyRes = await authFetch("/api/razorpay/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(response),

@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import type { UserWallet } from "@/lib/credits";
 import { captureEvent } from "@/lib/analytics";
+import { authFetch } from "@/lib/authClient";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { UpgradeModal } from "./UpgradeModal";
 
@@ -90,7 +91,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/me", { cache: "no-store" });
+      const res = await authFetch("/api/me", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       setConfigured(
@@ -112,7 +113,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/me", { cache: "no-store" });
+        const res = await authFetch("/api/me", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = await res.json();
         if (cancelled) return;
@@ -124,6 +125,17 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         setGuest(data.guest ?? null);
         setHistory(data.history ?? []);
         setOrders(data.orders ?? []);
+
+        if (
+          data.wallet &&
+          typeof window !== "undefined" &&
+          new URLSearchParams(window.location.search).get("upgrade") === "1"
+        ) {
+          setUpgradeReason("manual");
+          setUpgradeOpen(true);
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, "", cleanUrl);
+        }
       } catch {
         // Ignore transient network errors
       } finally {

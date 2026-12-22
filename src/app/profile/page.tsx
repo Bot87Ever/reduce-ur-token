@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 import { useWallet } from "@/components/WalletProvider";
+import { authFetch, setStoredAccessToken } from "@/lib/authClient";
 import type { UserWallet } from "@/lib/credits";
 import type { ReductionMode } from "@/lib/reducer";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -60,7 +61,7 @@ function ProfileSettingsForm({
       localStorage.removeItem("rut_byok_gemini");
     }
 
-    const res = await fetch("/api/me", {
+    const res = await authFetch("/api/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -224,16 +225,18 @@ export default function ProfilePage() {
   };
 
   const handleDeleteHistory = async (id: string) => {
-    const res = await fetch(`/api/history/${id}`, { method: "DELETE" });
+    const res = await authFetch(`/api/history/${id}`, { method: "DELETE" });
     if (res.ok) {
       void refresh();
     }
   };
 
   const handleSignOut = async () => {
+    setStoredAccessToken(null);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut().catch(() => null);
     }
     await refresh();
     router.push("/");
