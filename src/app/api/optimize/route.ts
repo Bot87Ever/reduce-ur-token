@@ -63,7 +63,7 @@ export async function POST(req: Request) {
             code: "REQUIRE_SIGNIN",
             error: authConfigured
               ? "You've used your 2 free guest tries! Sign in free to get 2 daily AI credits + save your history."
-              : "You've used your 2 free guest tries! Connect Supabase in .env.local to enable free sign-in & daily credits.",
+              : "You've used your 2 free guest tries! Sign in to continue.",
             guestRemaining: 0,
           },
           { status: 401 }

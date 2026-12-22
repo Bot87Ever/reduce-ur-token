@@ -239,12 +239,8 @@ export function StudioApp() {
       {!configured.ai && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
           <span>
-            <strong>Local Preview Mode:</strong> Format-Only + Smart Rule Engine are active. Add{" "}
-            <code className="rounded bg-amber-200/60 px-1 py-0.5 dark:bg-amber-900/60">
-              GEMINI_API_KEY
-            </code>{" "}
-            in <code className="rounded bg-amber-200/60 px-1 py-0.5 dark:bg-amber-900/60">.env.local</code>{" "}
-            (or paste your free key below) for full AI compression.
+            <strong>Rule Engine Active:</strong> Format-Only and smart local reduction are ready.
+            You can also plug in your own free Gemini API key below.
           </span>
           <button
             onClick={() => setShowByok((s) => !s)}

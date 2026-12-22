@@ -30,7 +30,7 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      setError("Supabase keys are not configured yet in .env.local / Vercel.");
+      setError("Authentication service is currently unavailable.");
       return;
     }
     setLoading(true);
@@ -139,9 +139,7 @@ export default function LoginPage() {
 
         {!configured.supabase && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
-            Supabase isn&apos;t connected yet. Follow{" "}
-            <code className="font-semibold">SETUP_GUIDE.md</code> to paste your Supabase URL &
-            keys into <code className="font-semibold">.env.local</code>.
+            Authentication service is not configured yet.
           </div>
         )}
 
