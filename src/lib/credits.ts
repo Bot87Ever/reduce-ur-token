@@ -120,13 +120,30 @@ export async function getCurrentUserWallet(): Promise<UserWallet | null> {
   if (!user) return null;
 
   const admin = getSupabaseAdminClient();
-  const client = admin ?? supabase;
+  let profile: Record<string, unknown> | null = null;
 
-  let { data: profile } = await client
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  if (admin) {
+    const { data, error } = await admin
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!error && data) {
+      profile = data as Record<string, unknown>;
+    }
+  }
+
+  // Fallback to the user's authenticated SSR client if admin key is missing/invalid
+  if (!profile) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (data) {
+      profile = data as Record<string, unknown>;
+    }
+  }
 
   if (!profile && admin) {
     const fallbackName =
@@ -134,7 +151,7 @@ export async function getCurrentUserWallet(): Promise<UserWallet | null> {
       (user.user_metadata?.name as string | undefined) ||
       user.email?.split("@")[0] ||
       "User";
-    const { data: inserted } = await admin
+    const { data: inserted, error: insertErr } = await admin
       .from("profiles")
       .insert({
         id: user.id,
@@ -143,17 +160,46 @@ export async function getCurrentUserWallet(): Promise<UserWallet | null> {
       })
       .select("*")
       .single();
-    profile = inserted;
+    if (!insertErr && inserted) {
+      profile = inserted as Record<string, unknown>;
+    }
   }
 
-  if (!profile) return null;
-
   const now = new Date();
-  let dailyCreditsLeft: number = profile.daily_credits_left ?? DAILY_FREE_AI_CREDITS;
+
+  // Even if DB profile lookup fails (e.g. schema or service key mismatch),
+  // keep the authenticated user signed in with a safe default wallet.
+  if (!profile) {
+    return {
+      userId: user.id,
+      email: user.email ?? null,
+      fullName:
+        (user.user_metadata?.full_name as string | undefined) ||
+        user.email?.split("@")[0] ||
+        "Builder",
+      plan: "free",
+      planExpiresAt: null,
+      dailyCreditsLeft: DAILY_FREE_AI_CREDITS,
+      dailyResetAt: new Date(now.getTime() + 86400000).toISOString(),
+      bonusCredits: 0,
+      totalAvailableCredits: DAILY_FREE_AI_CREDITS,
+      totalPromptsRun: 0,
+      totalTokensSaved: 0,
+      preferences: {},
+    };
+  }
+
+  let dailyCreditsLeft: number =
+    typeof profile.daily_credits_left === "number"
+      ? profile.daily_credits_left
+      : DAILY_FREE_AI_CREDITS;
   let dailyResetAt: string =
-    profile.daily_reset_at ?? new Date(now.getTime() + 86400000).toISOString();
+    typeof profile.daily_reset_at === "string"
+      ? profile.daily_reset_at
+      : new Date(now.getTime() + 86400000).toISOString();
   let plan: UserTier = (profile.plan as UserTier) || "free";
-  let planExpiresAt: string | null = profile.plan_expires_at ?? null;
+  let planExpiresAt: string | null =
+    typeof profile.plan_expires_at === "string" ? profile.plan_expires_at : null;
 
   const updates: Record<string, unknown> = {};
 
@@ -176,21 +222,24 @@ export async function getCurrentUserWallet(): Promise<UserWallet | null> {
     await admin.from("profiles").update(updates).eq("id", user.id);
   }
 
-  const bonusCredits: number = profile.bonus_credits ?? 0;
+  const bonusCredits: number =
+    typeof profile.bonus_credits === "number" ? profile.bonus_credits : 0;
 
   return {
     userId: user.id,
-    email: profile.email ?? user.email ?? null,
-    fullName: profile.full_name ?? null,
+    email: (typeof profile.email === "string" ? profile.email : null) ?? user.email ?? null,
+    fullName: typeof profile.full_name === "string" ? profile.full_name : null,
     plan,
     planExpiresAt,
     dailyCreditsLeft,
     dailyResetAt,
     bonusCredits,
     totalAvailableCredits: dailyCreditsLeft + bonusCredits,
-    totalPromptsRun: profile.total_prompts_run ?? 0,
+    totalPromptsRun:
+      typeof profile.total_prompts_run === "number" ? profile.total_prompts_run : 0,
     totalTokensSaved: Number(profile.total_tokens_saved ?? 0),
-    preferences: profile.preferences ?? {},
+    preferences:
+      (profile.preferences as UserWallet["preferences"]) ?? {},
   };
 }
 

@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import type { UserWallet } from "@/lib/credits";
 import { captureEvent } from "@/lib/analytics";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { UpgradeModal } from "./UpgradeModal";
 
 export interface PromptRunRecord {
@@ -129,10 +130,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) setLoading(false);
       }
     })();
+    const supabase = getSupabaseBrowserClient();
+    const authSub = supabase
+      ? supabase.auth.onAuthStateChange(() => {
+          void refresh();
+        })
+      : null;
+
     return () => {
       cancelled = true;
+      authSub?.data.subscription.unsubscribe();
     };
-  }, []);
+  }, [refresh]);
 
   const openUpgrade = useCallback((reason: "limit" | "manual" = "manual") => {
     setUpgradeReason(reason);

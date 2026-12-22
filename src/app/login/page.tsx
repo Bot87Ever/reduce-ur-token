@@ -20,6 +20,12 @@ export default function LoginPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const getNextPath = () => {
+    if (typeof window === "undefined") return "/";
+    const raw = new URLSearchParams(window.location.search).get("next") || "/";
+    return raw.startsWith("/") ? raw : "/";
+  };
+
   const handleGoogleLogin = async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
@@ -29,10 +35,13 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     captureEvent("login_google_clicked");
+    const nextPath = getNextPath();
     const { error: authErr } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+          nextPath
+        )}`,
       },
     });
     if (authErr) {
@@ -51,6 +60,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     setMessage(null);
+    const nextPath = getNextPath();
 
     try {
       if (mode === "signup") {
@@ -59,7 +69,9 @@ export default function LoginPage() {
           password,
           options: {
             data: { full_name: fullName.trim() || email.split("@")[0] },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+              nextPath
+            )}`,
           },
         });
         if (signUpErr) {
@@ -67,7 +79,8 @@ export default function LoginPage() {
         } else if (data.session) {
           captureEvent("user_signed_up", { method: "email" });
           await refresh();
-          router.push("/");
+          router.refresh();
+          window.location.assign(nextPath);
         } else {
           setMessage(
             "Account created! Check your email inbox to confirm your link, then sign in."
@@ -83,7 +96,8 @@ export default function LoginPage() {
         } else {
           captureEvent("user_signed_in", { method: "email" });
           await refresh();
-          router.push("/");
+          router.refresh();
+          window.location.assign(nextPath);
         }
       }
     } finally {
