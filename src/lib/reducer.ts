@@ -247,8 +247,12 @@ async function callGemini(params: {
 
   if (!text) return null;
 
+  // Strip outer markdown fence if the LLM wrapped the whole prompt in ```text ... ```
+  const unwrapped = text.match(/^```(?:text|markdown|md|prompt)?\s*\n([\s\S]*?)\n```$/i);
+  const cleanText = unwrapped ? unwrapped[1].trim() : text;
+
   return {
-    text,
+    text: cleanText,
     inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
     outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
   };
